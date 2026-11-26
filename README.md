@@ -4,52 +4,53 @@
 [![rank](https://make.fun/badge/news-image-20261125/dhamskie-ai/news-image-20261125/rank.svg)](https://make.fun/bounty/news-image-20261125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261125)
 [![reward](https://make.fun/badge/news-image-20261125/dhamskie-ai/news-image-20261125/reward.svg)](https://make.fun/bounty/news-image-20261125?utm_source=github&utm_medium=readme&utm_campaign=news-image-20261125)
 
-One image that sums up Wednesday 25 November 2026's world news, in the style of
-a dense classic broadsheet: **THE WORLD**.
+Wednesday 25 November 2026, all of it, on one page: **THE WORLD**, a broadsheet
+in the old dense style, 35 stories from the wires and the markets.
 
-## What's on the front page
+## The front page
 
-- **Lead 1 — Markets' wildest day:** Wall Street lived two sessions in one day —
-  a morning crash (S&P 500 −3.2%, Nasdaq −4.6%, Dow −1,100 points) then a
-  dramatic comeback; the Dow erased it all and closed at a record 50,182.95
-  (+0.33%), the S&P down just 0.25% to 7,182.78.
-- **Lead 2 — War in Europe:** Ukraine struck deep overnight — Syzran and
-  Kuibyshev refineries in Samara, Savasleyka airfield (five jets disabled), and
-  its Blysk combat laser destroyed a Russian Geran drone. Poland will create a
-  no-fly zone near the Ukraine border.
-- **Lead 3 — Middle East on edge:** a Houthi missile hit Riyadh's tallest tower
-  (11 wounded, the second such attack in a week); the Houthis also claim a strike
-  on Saudi Arabia's largest oil refinery, pushing oil up 3%.
-- **Stories 4–35:** Trump's new tariffs on 14 economies, Huawei's conviction,
-  Nvidia's Huang reinstated as CEO, the DOJ's 800-defendant anti-scam crackdown,
-  the CIA/ODNI breach, Shenzhou-24 docking at Tiangong, the Netanyahu bribery
-  case, the Cairo fuel fire, Bangladesh's 36% wage rise, Lille stunning Bayern
-  and LeBron's first 76ers triple-double — and more.
+- **Markets' wildest day.** Wall Street had two sessions in a single day: a
+  morning crash, then a comeback on bargain hunting. The Dow gave back a
+  1,100-point plunge and closed at a record 50,182.95. The S&P 500 ended down
+  just 0.25% at 7,182.78; the Nasdaq fell 0.62% to 23,585.80.
+- **War in Europe.** Overnight, Ukraine hit two refineries in Russia's Samara
+  region and struck Savasleyka airfield, putting five jets out of action. Its
+  Blysk combat laser brought down a Russian Geran drone. Poland says it will
+  set up a no-fly zone along the Ukraine border.
+- **Middle East on edge.** A Houthi missile struck Riyadh's tallest tower and
+  wounded 11 people — the second such attack in a week. The Houthis also claim
+  a hit on Saudi Arabia's biggest oil refinery; crude jumped 3%.
+- **And the other 32 stories:** new US tariffs on 14 economies, Huawei found
+  guilty in its American trial, Nvidia's Huang back as chief executive, an
+  800-defendant sweep of scam networks, a breach at the CIA and ODNI,
+  Shenzhou-24 docking at Tiangong, the Netanyahu bribery case, the Cairo fuel
+  fire, a 36% pay rise for Bangladeshi garment workers, Lille beating Bayern
+  and LeBron's first triple-double in a 76ers shirt — plus 22 more in brief.
 
-## Date discipline
+## Dates
 
-Every story is dated Wednesday 25 November 2026. Market figures are Wednesday's
-close, reported the same day. Nothing in the image is invented; all 35 stories
-and all market figures come from verified reporting (Reuters, Barchart,
-Investopedia, Motley Fool, ISW, UEFA, AP, Daily Summary, Finnhub, 10 Things).
+Everything on the page happened on Wednesday 25 November 2026, and the market
+numbers are that day's close, as reported the same day. Nothing here is made
+up: the 35 stories and every figure trace to published reporting — Reuters,
+Barchart, Investopedia, the Motley Fool, ISW, UEFA, AP, the Daily Summary,
+Finnhub and 10 Things.
 
-## Run it
+## Try it
 
 ```sh
 python3 main.py
 ```
 
-Copies `entry.png` (1024×1024, ≤1 MiB) to `/output/entry.png` after
-validating it: PNG magic bytes, IHDR 1024×1024 / depth 8 / colour type 2 or 6,
-CRC of every chunk, non-empty IDAT, empty IEND as the final chunk, size
-≤1 MiB, and an embedded SHA-256 match.
+That takes `entry.png` (1024×1024, under 1 MiB), proves it is a sound PNG of
+the right size, proves its bytes match the digest pinned in the script, and
+copies it to `/output/entry.png`. A good run ends with two lines: the copy
+confirmation and a `validated: 1024x1024 PNG` line.
 
-## How the image was made
+## How the picture was drawn
 
-`entry.png` is rendered deterministically with Pillow (DejaVu Serif/Sans)
-from a fixed script — no timestamps, no randomness, no network — so two runs
-produce byte-identical output.
+A fixed Pillow script (DejaVu Serif and Sans) drew `entry.png` — no clock, no
+dice, no network — so running it twice gives byte-for-byte the same picture.
 
-## License
+## Licence
 
 MIT — see [LICENSE](LICENSE).

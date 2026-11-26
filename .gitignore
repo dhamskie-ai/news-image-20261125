@@ -1,4 +1,7 @@
+# build outputs
+/output/
+# python bytecode
 __pycache__/
 *.pyc
-/output/
+# macOS metadata
 .DS_Store

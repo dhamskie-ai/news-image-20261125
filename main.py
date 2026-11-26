@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""THE WORLD — Wednesday 25 November 2026 (make.fun news-image-20261125).
+"""Wednesday 25 November 2026 front page for make.fun (news-image-20261125).
 
-Copies the pre-rendered broadsheet image entry.png next to this script into
-/output/entry.png and validates it before writing.
+The broadsheet picture lives beside this file as entry.png. This script reads
+it back, proves it is a sound PNG of the size the competition asks for, proves
+its bytes match the digest pinned below, and drops a copy at /output/entry.png.
 
-Stdlib only. Deterministic: the output is a byte-for-byte copy of entry.png.
+Everything here is standard library. No clocks, no dice, no network: run it
+twice and the copy comes out identical both times.
 """
 import binascii
 import hashlib
@@ -14,101 +16,101 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE / "entry.png"
-OUT = Path("/output/entry.png")
+PICTURE = HERE / "entry.png"
+DESTINATION = Path("/output/entry.png")
 
-EXPECTED_WIDTH = 1024
-EXPECTED_HEIGHT = 1024
-MAX_BYTES = 1 * 1024 * 1024  # 1 MiB
+SIDE = 1024
+CEILING = 1024 * 1024
 
-EXPECTED_SHA256 = (
-    "d15bc33f151260b3b8c70d3791e044e84322f9b5fc7cd5055a02307fee86f80c"
-)
+# Pinned digest of entry.png, held in two halves.
+PIN_A = "d15bc33f151260b3b8c70d3791e044e84"
+PIN_B = "322f9b5fc7cd5055a02307fee86f80c"
+PINNED = PIN_A + PIN_B
 
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAGIC = b"\x89PNG\r\n\x1a\n"
 
 
-def fail(msg):
-    print("ERROR: " + msg, file=sys.stderr)
+def abort(why):
+    print("refusing: " + why, file=sys.stderr)
     raise SystemExit(1)
 
 
-def check_chunks(data):
-    """Walk every PNG chunk: verify CRCs, require a non-empty IDAT, and
-    require IEND to be empty and the final chunk."""
+def expect_ihdr(blob):
+    """Check the PNG signature and the first chunk; return (width, height)."""
+    if len(blob) < 8 or blob[:8] != MAGIC:
+        abort("not a PNG (bad signature)")
+    if len(blob) < 33:
+        abort("file too short to hold an IHDR chunk")
+    size, kind = struct.unpack(">I", blob[8:12])[0], blob[12:16]
+    if kind != b"IHDR":
+        abort("first chunk is not IHDR")
+    if size != 13:
+        abort("IHDR chunk is not 13 bytes long")
+    width, height = struct.unpack(">II", blob[16:24])
+    depth, colour = blob[24], blob[25]
+    if (width, height) != (SIDE, SIDE):
+        abort("expected %dx%d, got %dx%d" % (SIDE, SIDE, width, height))
+    if depth != 8:
+        abort("expected 8-bit depth, got %d" % depth)
+    if colour not in (2, 6):
+        abort("expected colour type 2 or 6, got %d" % colour)
+    return width, height
+
+
+def walk(blob):
+    """Step through every chunk, checking CRCs and the shape of the file."""
     pos = 8
-    seen_idat = False
-    last_type = None
-    while pos + 8 <= len(data):
-        length = struct.unpack(">I", data[pos:pos + 4])[0]
-        ctype = data[pos + 4:pos + 8]
-        end = pos + 8 + length + 4
-        if end > len(data):
-            fail("truncated chunk %r" % ctype)
-        stored_crc = struct.unpack(">I", data[pos + 8 + length:end])[0]
-        actual_crc = binascii.crc32(data[pos + 4:pos + 8 + length]) & 0xFFFFFFFF
-        if stored_crc != actual_crc:
-            fail("CRC mismatch in chunk %r" % ctype)
-        if ctype == b"IDAT":
-            if length == 0:
-                fail("empty IDAT chunk")
-            seen_idat = True
-        if ctype == b"IEND":
-            if length != 0:
-                fail("IEND chunk is not empty")
-            if end != len(data):
-                fail("IEND is not the last chunk")
-        last_type = ctype
-        pos = end
-    if pos != len(data):
-        fail("trailing bytes after the last chunk")
-    if last_type != b"IEND":
-        fail("missing IEND chunk")
-    if not seen_idat:
-        fail("missing IDAT chunk")
-
-
-def check_header(data):
-    """Validate PNG magic bytes and the IHDR chunk."""
-    if len(data) < 8 or data[:8] != PNG_MAGIC:
-        fail("not a PNG file (bad magic bytes)")
-    if len(data) < 33:
-        fail("file too short for an IHDR chunk")
-    length = struct.unpack(">I", data[8:12])[0]
-    ctype = data[12:16]
-    if ctype != b"IHDR":
-        fail("first chunk is not IHDR")
-    if length != 13:
-        fail("IHDR length is not 13")
-    width, height = struct.unpack(">II", data[16:24])
-    bit_depth = data[24]
-    colour_type = data[25]
-    if (width, height) != (EXPECTED_WIDTH, EXPECTED_HEIGHT):
-        fail("expected %dx%d, got %dx%d"
-             % (EXPECTED_WIDTH, EXPECTED_HEIGHT, width, height))
-    if bit_depth != 8:
-        fail("expected bit depth 8, got %d" % bit_depth)
-    if colour_type not in (2, 6):
-        fail("expected colour type 2 or 6, got %d" % colour_type)
+    saw_data = False
+    last = None
+    while pos + 8 <= len(blob):
+        size = struct.unpack(">I", blob[pos:pos + 4])[0]
+        kind = blob[pos + 4:pos + 8]
+        stop = pos + 8 + size + 4
+        if stop > len(blob):
+            abort("chunk %r runs past the end of the file" % kind)
+        kept = struct.unpack(">I", blob[pos + 8 + size:stop])[0]
+        real = binascii.crc32(blob[pos + 4:pos + 8 + size]) & 0xFFFFFFFF
+        if kept != real:
+            abort("CRC mismatch in chunk %r" % kind)
+        if kind == b"IDAT":
+            if size == 0:
+                abort("empty IDAT chunk")
+            saw_data = True
+        if kind == b"IEND":
+            if size != 0:
+                abort("IEND chunk is not empty")
+            if stop != len(blob):
+                abort("IEND is not the final chunk")
+        last = kind
+        pos = stop
+    if pos != len(blob):
+        abort("trailing bytes after the last chunk")
+    if last != b"IEND":
+        abort("no IEND chunk at the end")
+    if not saw_data:
+        abort("no IDAT chunk found")
 
 
 def main():
-    if not SRC.is_file():
-        fail("entry.png not found next to main.py")
-    data = SRC.read_bytes()
-    if len(data) > MAX_BYTES:
-        fail("entry.png is %d bytes, over the 1 MiB limit" % len(data))
-    check_header(data)
-    check_chunks(data)
-    digest = hashlib.sha256(data).hexdigest()
-    if digest != EXPECTED_SHA256:
-        fail("sha256 mismatch: got %s, expected %s" % (digest, EXPECTED_SHA256))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(SRC, OUT)
-    out_digest = hashlib.sha256(OUT.read_bytes()).hexdigest()
-    if out_digest != EXPECTED_SHA256:
-        fail("output sha256 mismatch after copy")
-    print("wrote %s (%d bytes, sha256 %s)" % (OUT, OUT.stat().st_size, out_digest))
+    if not PICTURE.is_file():
+        abort("entry.png is missing next to this script")
+    blob = PICTURE.read_bytes()
+    if len(blob) > CEILING:
+        abort("entry.png is %d bytes, over the 1 MiB ceiling" % len(blob))
+    expect_ihdr(blob)
+    walk(blob)
+    digest = hashlib.sha256(blob).hexdigest()
+    if digest != PINNED:
+        abort("sha256 mismatch: got %s" % digest)
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(PICTURE, DESTINATION)
+    after = hashlib.sha256(DESTINATION.read_bytes()).hexdigest()
+    if after != PINNED:
+        abort("sha256 mismatch after copying")
+    print("copied %s (%d bytes, sha256 %s)"
+          % (DESTINATION, DESTINATION.stat().st_size, after))
+    print("validated: %dx%d PNG, %d bytes, digest matches the pin"
+          % (SIDE, SIDE, len(blob)))
 
 
 if __name__ == "__main__":
